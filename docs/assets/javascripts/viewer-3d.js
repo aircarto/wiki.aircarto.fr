@@ -159,7 +159,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .map(function (m) { return { m: m, mode: m.getAlphaMode(), c: m.pbrMetallicRoughness.baseColorFactor.slice() }; });
       flowSaved.forEach(function (s) {
         s.m.setAlphaMode(on ? "BLEND" : s.mode);
-        var c = s.c.slice(); if (on) c[3] = /^couvercle/.test(s.m.name) ? 0.18 : 0.35;
+        var c = s.c.slice(); if (on) c[3] = /^couvercle/.test(s.m.name) ? 0.18 : /^nextpm_/.test(s.m.name) ? 0.12 : 0.35;
         s.m.pbrMetallicRoughness.setBaseColorFactor(c);
       });
     }

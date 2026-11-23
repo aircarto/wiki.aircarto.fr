@@ -78,6 +78,88 @@ def build():
     return metal, black
 
 
+# --- Intérieur (illustration) ------------------------------------------------
+# Relevé sur le schéma public Tera Sensor (vue de dessus, capot retiré) : l'air
+# entre par le tube, descend dans la chambre d'entrée (en bas à droite), part
+# vers la gauche, passe sous l'îlot central en J, remonte le long du canal de
+# gauche où le faisceau laser croise l'air devant 2 photodétecteurs (2 angles
+# de détection), puis repart à droite vers le ventilateur et sort sur le côté.
+# Positions approchées, pour la visualisation.
+CH_Z = 9.0                 # hauteur de l'axe du canal
+CH_W = 5.2                 # largeur du canal
+CH_FLOOR, CH_TOP = 2.0, 16.0
+WALL_T = 0.8
+CHANNEL = [(51.6, 16.6), (39.4, 16.6), (35.2, 13.9), (34.0, 7.9), (29.7, 5.4), (20.0, 5.4),
+           (15.8, 8.5), (17.0, 15.1), (17.0, 26.0), (17.6, 32.1), (20.6, 34.5), (27.3, 33.5),
+           (37.0, 33.3), (44.3, 33.3)]
+INLET_BOX = (40.0, 1.6, 57.6, 13.0)      # chambre d'entrée sous le tube
+FAN_BOX = (40.0, 29.0, 57.6, 46.0)       # logement du ventilateur
+FAN_C, FAN_R = (48.8, 37.5), 7.0
+LASER_BOX = (29.7, 22.2, 51.6, 26.4)     # module laser (pointe vers la gauche)
+DETECT = (17.0, 24.6)                    # zone de mesure : croisement laser / air
+PHOTODIODES = [((17.0, 24.6), 0.0, CH_FLOOR + 0.8), ((10.9, 30.4), 45.0, CH_Z)]
+
+
+def interior():
+    """Pièces intérieures, repère du NextPM : {nom: (maillage, rôle)}.
+    Rôles : parois, fond, laser, faisceau, photodiode, ventilateur."""
+    from shapely import affinity
+    from shapely.geometry import LineString, Point
+    from shapely.ops import unary_union
+    canal = LineString(CHANNEL).buffer(CH_W / 2, quad_segs=12)
+    canal = unary_union([canal, box(*INLET_BOX), box(*FAN_BOX),
+                         LineString([(51.6, 10.0), (51.6, 17.0)]).buffer(CH_W / 2)])
+    outer = canal.buffer(WALL_T, quad_segs=8, join_style=2)
+    walls = trimesh.creation.extrude_polygon(outer.difference(canal), CH_TOP - CH_FLOOR)
+    walls.apply_translation([0, 0, CH_FLOOR])
+    floor = trimesh.creation.extrude_polygon(outer, 0.6)
+    floor.apply_translation([0, 0, CH_FLOOR - 0.6])
+    # laser : module noir + pastille rouge à sa pointe + faisceau jusqu'à la zone de mesure
+    x0, y0, x1, y1 = LASER_BOX
+    yl = (y0 + y1) / 2
+    laser = rbox(x0, y0, x1, y1, CH_Z - 2.2, CH_Z + 2.2, 0.6)
+    tip = trimesh.creation.cylinder(radius=1.3, height=0.8, sections=32)
+    tip.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0]))
+    tip.apply_translation([x0 - 0.4, yl, CH_Z])
+    beam_len = x0 - DETECT[0] + 1.5
+    beam = trimesh.creation.cylinder(radius=0.35, height=beam_len, sections=16)
+    beam.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0]))
+    beam.apply_translation([x0 - beam_len / 2, yl, CH_Z])
+    # photodétecteurs : petits carrés, un sous la zone de mesure, un en biais
+    pds = []
+    for (x, y), ang, z in PHOTODIODES:
+        sq = affinity.rotate(box(x - 1.6, y - 1.6, x + 1.6, y + 1.6), ang, origin=(x, y))
+        m = trimesh.creation.extrude_polygon(sq, 1.2)
+        m.apply_translation([0, 0, z - 0.6])
+        pds.append(m)
+    # ventilateur : moyeu + 7 pales
+    cx, cy = FAN_C
+    fan = [cyl(4.0, 6.0, cx, cy, CH_Z - 3.0)]
+    blade = box(1.6, -0.5, FAN_R, 0.5)
+    for k in range(7):
+        b = affinity.rotate(affinity.rotate(blade, 18, origin=(1.6, 0)), k * 360 / 7, origin=(0, 0))
+        m = trimesh.creation.extrude_polygon(affinity.translate(b, cx, cy), 5.0)
+        m.apply_translation([0, 0, CH_Z - 2.5])
+        fan.append(m)
+    return {
+        "parois": (walls, "parois"), "fond": (floor, "fond"),
+        "laser": (laser, "laser"), "laser_pointe": (tip, "faisceau"), "faisceau": (beam, "faisceau"),
+        "photodiodes": (trimesh.util.concatenate(pds), "photodiode"),
+        "ventilateur": (trimesh.util.concatenate(fan), "ventilateur"),
+    }
+
+
+def flow_points():
+    """Trajet de l'air dans le NextPM (repère du NextPM), du haut du tube
+    d'entrée jusqu'à la sortie latérale."""
+    z = CH_Z
+    pts = [(51.8, 7.0, H_TOT - 1.0), (51.8, 7.0, H - 2.0), (51.8, 7.5, z + 1.5), (51.6, 12.0, z)]
+    pts += [(x, y, z) for x, y in CHANNEL]
+    pts += [(FAN_C[0], FAN_C[1], z + 1.0), (FAN_C[0] + 2.0, FAN_C[1], H + 2.0),
+            (L - 2.0, 37.5, H + 2.6), (L + 6.0, 37.5, H + 2.6)]
+    return pts
+
+
 def paint(m, rgba, rough):
     m.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
         baseColorFactor=rgba, metallicFactor=0.0, roughnessFactor=rough))

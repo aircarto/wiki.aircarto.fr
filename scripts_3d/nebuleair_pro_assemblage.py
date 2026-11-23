@@ -288,10 +288,8 @@ def flow_paths(p, Tn):
     # entrée : on monte sous le capot puis on tourne dans le tube (vers l'intérieur)
     entry = vent_pts(NEXTPM_VENT, [(ax, -14, 9.5), (ax, 12, 9.5), (ax, 26, 9.5), (ax, ay, 9.5),
                                    (ax, ay, 3.5), (ax, ay, -5.5)])
-    L, H, HT = nextpm.L, nextpm.H, nextpm.H_TOT
-    inside = npm([(51.8, 7.0, HT - 1.0), (51.8, 7.0, H - 2.0), (49.0, 16.0, H - 6.0),
-                  (47.0, 30.0, H - 4.0), (49.0, 37.5, H + 2.0), (L - 2.0, 37.5, H + 2.6),
-                  (L + 6.0, 37.5, H + 2.6)])
+    # dans le NextPM : chambre d'entrée, canal en J, zone laser, ventilateur, sortie
+    inside = npm(nextpm.flow_points())
     out_local = [(ax, ay, -9.0), (ax, ay, -5.5), (ax, ay, 3.5), (ax, ay, 9.5), (ax, 26, 9.5),
                  (ax, 12, 9.5), (ax, -14, 9.5)]
     o = inside[-1]
@@ -428,6 +426,17 @@ def strap_mesh(zc, r, y, slot_x=6.55, slot_z=-3.0):
     return trimesh.util.concatenate([m, screw])
 
 
+# Aspect des pièces intérieures du NextPM : (couleur, lueur)
+INTERIOR_LOOK = {
+    "parois": ([170, 176, 184, 255], [0, 0, 0]),
+    "fond": ([48, 51, 56, 255], [0, 0, 0]),
+    "laser": ([28, 29, 32, 255], [0, 0, 0]),
+    "faisceau": ([255, 30, 20, 255], [1.0, 0.05, 0.0]),
+    "photodiode": ([70, 80, 150, 255], [0.05, 0.08, 0.25]),
+    "ventilateur": ([105, 110, 118, 255], [0, 0, 0]),
+}
+
+
 def paint(m, rgba, name=None):
     """Matériau PBR ; nommé quand la page doit le retrouver (transparence du
     mode « flux d'air »)."""
@@ -509,6 +518,17 @@ def sensor_scene(p):
         scene.add_geometry(edges(mesh), node_name=f"{part}_aretes", geom_name=f"{part}_aretes")
         lo, hi = mesh.bounds
         print(f"{part}: X {lo[0]:.1f}..{hi[0]:.1f}  Y {lo[1]:.1f}..{hi[1]:.1f}  Z {lo[2]:.1f}..{hi[2]:.1f}")
+
+    # Intérieur du NextPM (canal, laser, photodétecteurs, ventilateur) : caché par
+    # le boîtier du NextPM, visible en mode « flux d'air » (boîtier transparent).
+    # Nœuds « nextpm_int_* » : ils suivent le NextPM à l'ouverture.
+    for part, (mesh, role) in nextpm.interior().items():
+        mesh.apply_transform(Tn)
+        rgba, emissive = INTERIOR_LOOK[role]
+        mesh.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
+            name=f"int_{role}", baseColorFactor=rgba, emissiveFactor=emissive,
+            metallicFactor=0.0, roughnessFactor=0.6))
+        scene.add_geometry(mesh, node_name=f"nextpm_int_{part}", geom_name=f"nextpm_int_{part}")
 
     return scene, Tn
 

@@ -33,7 +33,7 @@ extra_css:
   - assets/stylesheets/custom.css?v=9
 
 extra_javascript:
-  - assets/javascripts/viewer-3d.js?v=13
+  - assets/javascripts/viewer-3d.js?v=14
 
 plugins:
   - search:
