@@ -37,6 +37,25 @@ The **"Show the airflow"** box shows the path of the air: it enters from below t
 
 Hole to drill in the enclosure for one AirVent: **Ø16 mm**.
 
+## NebuleAir Pro — large version
+
+**Landscape** (large) version: Takachi **WP15-21-6G** enclosure (210 × 150 × 55 mm), mounted with its long side horizontal. It has room for **2 gas sensors** in addition to the NextPM and the BME280 probe (2 Alphasense or 2 Envea Cairsens); they are not shown yet. Same AirVents as the small version: one on each short side and one on the lid, in front of the NextPM. The enclosure is mounted on the Ø60 mm pole with a single cross-shaped Takachi **WPMB-M4-2G** bracket, screwed into the two M4 inserts at the back and held by two hose clamps.
+
+<div class="viewer-3d">
+<model-viewer data-open-m="0.13" src="../../assets/3d_files/nebuleair_pro/nebuleair_pro_WP15-21-6G_v1.glb?v=609542bd"
+  alt="NebuleAir Pro, large landscape version, in 3D"
+  camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000"
+  camera-orbit="40deg 70deg 0.85m" animation-crossfade-duration="0" shadow-intensity="1" exposure="1.0"
+  ar ar-modes="webxr scene-viewer quick-look">
+</model-viewer>
+<div class="viewer-3d-open"><label>Open the sensor <input type="range" min="0" max="1" step="0.01" value="0"></label></div>
+<div class="viewer-3d-flow" hidden><label><input type="checkbox"> Show the airflow</label></div>
+<div class="viewer-3d-dims" hidden><label><input type="checkbox" checked> Show dimensions</label> <span class="viewer-3d-dims-info"></span></div>
+</div>
+
+!!! note "Enclosure and bracket"
+    The enclosure (Takachi **WP15-21-6G**, IP68) and the **WPMB-M4-2G** bracket are off-the-shelf parts, shown as **simplified models redrawn by AirCarto** from the manufacturer's public drawings. The bracket needs no drilling: it screws into the M4 inserts at the back of the enclosure, which keeps it watertight.
+
 ## Solar panel and battery
 
 On a site without mains power, the NebuleAir Pro runs on a **solar panel** and a **battery**, mounted on the same pole as the sensor. The sensor is shown 1.80 m above the ground, next to a 1.75 m human figure for scale.

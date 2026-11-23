@@ -37,6 +37,25 @@ La case **« Voir le flux d'air »** montre le trajet de l'air : il entre par le
 
 Perçage du boîtier pour un AirVent : **Ø16 mm**.
 
+## NebuleAir Pro — grande version
+
+Version **paysage** (grande) : boîtier Takachi **WP15-21-6G** (210 × 150 × 55 mm), monté le long côté à l'horizontale. Il a la place pour **2 sondes gaz** en plus du NextPM et de la sonde BME280 (2 Alphasense ou 2 Envea Cairsens) : elles ne sont pas encore représentées. Mêmes AirVent que la petite version : une sur chaque petit côté et une sur le couvercle, devant le NextPM. Le boîtier est fixé sur le poteau de Ø60 mm par une seule patte Takachi **WPMB-M4-2G**, en croix, vissée sur les deux inserts M4 du fond et tenue par deux colliers de serrage.
+
+<div class="viewer-3d">
+<model-viewer data-open-m="0.13" src="../assets/3d_files/nebuleair_pro/nebuleair_pro_WP15-21-6G_v1.glb?v=609542bd"
+  alt="NebuleAir Pro, grande version en paysage, en 3D"
+  camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000"
+  camera-orbit="40deg 70deg 0.85m" animation-crossfade-duration="0" shadow-intensity="1" exposure="1.0"
+  ar ar-modes="webxr scene-viewer quick-look">
+</model-viewer>
+<div class="viewer-3d-open"><label>Ouvrir le capteur <input type="range" min="0" max="1" step="0.01" value="0"></label></div>
+<div class="viewer-3d-flow" hidden><label><input type="checkbox"> Voir le flux d'air</label></div>
+<div class="viewer-3d-dims" hidden><label><input type="checkbox" checked> Afficher les cotes</label> <span class="viewer-3d-dims-info"></span></div>
+</div>
+
+!!! note "Boîtier et patte"
+    Le boîtier (Takachi **WP15-21-6G**, IP68) et la patte **WPMB-M4-2G** sont des pièces du commerce, redessinées de façon **simplifiée par AirCarto** à partir des plans publics du fabricant. La patte se fixe sans percer le boîtier : elle se visse dans les inserts M4 prévus au dos, ce qui garde l'étanchéité.
+
 ## Panneau solaire et batterie
 
 Sur un site sans courant, le NebuleAir Pro est alimenté par un **panneau solaire** et une **batterie**, fixés sur le même poteau que le capteur. Le capteur est montré à 1,80 m du sol, à côté d'une silhouette de 1,75 m pour l'échelle.

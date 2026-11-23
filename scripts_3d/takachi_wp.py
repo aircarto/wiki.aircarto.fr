@@ -22,8 +22,7 @@ import numpy as np
 import trimesh
 from shapely.geometry import box
 
-# Cotes relevées sur le plan public Takachi (pages 2 à 4). Ajouter ici le
-# WP15-21-6G quand on aura son plan.
+# Cotes relevées sur les plans publics Takachi (pages 2 à 4).
 BOXES = {
     "WP13-18-5G": dict(
         width=130.0, length=175.0,      # extérieur
@@ -45,8 +44,43 @@ BOXES = {
         # collé à la paroi (30 de large, jusqu'à 18.5 du bord extérieur, R3)
         mount_boss_d=10.0, mount_rim_w=30.0, mount_rim_reach=18.5,
         mount_rim_t=1.5, mount_rim_r=3.0, mount_rim_h=8.0,
+        bracket="WPMB-M4",
+    ),
+    # Plan WP15-21-6 du 2023/04/11 (coupes A-A, B-B, E-E, F-F, vues de dessous).
+    "WP15-21-6G": dict(
+        width=150.0, length=210.0,      # extérieur
+        body_h=38.0, cover_h=17.0,      # total 55
+        corner_r=24.0,                  # 4-R24
+        wall=3.0, floor=3.5, top=3.0,
+        panel=(102.0, 162.0), panel_r=0.5, panel_depth=1.0,
+        # 6 vis M3 x 8 du couvercle (posées par le dessous) dans 6 inserts M3
+        lid_screws=[(sx * 59.0, sy * 91.0) for sx in (-1, 1) for sy in (-1, 1)]
+                   + [(-63.0, 0.0), (63.0, 0.0)],
+        lid_boss_d=8.0, lid_screw_hole_d=3.4, counterbore_d=6.5, counterbore_h=3.5,
+        # 6 plots de carte M2.6 (105 x 146 + 2 au milieu)
+        pcb_bosses=[(sx * 52.5, y) for sx in (-1, 1) for y in (-73.0, 0.0, 73.0)],
+        pcb_boss_d=5.5, pcb_boss_h=6.0, pcb_hole_d=2.2,
+        # 2 inserts M4 au centre (entraxe 72) pour la patte WPMB-M4-2
+        mount_holes=[(0.0, -36.0), (0.0, 36.0)], mount_hole_d=4.3,
+        mount_boss_d=10.0, mount_boss_h=6.0,
+        # 4 trous M4 de fixation murale (86.5 x 177.5), près des coins
+        wall_holes=[(sx * 43.25, sy * 88.75) for sx in (-1, 1) for sy in (-1, 1)], wall_hole_d=4.3,
+        bracket="WPMB-M4-2",
     ),
 }
+
+
+def landscape(p):
+    """Mêmes cotes, boîtier tourné d'un quart de tour (mode paysage) : X = longueur,
+    Y = largeur. Toutes les positions (x, y) deviennent (-y, x)."""
+    q = dict(p)
+    q["width"], q["length"] = p["length"], p["width"]
+    q["panel"] = tuple(reversed(p["panel"]))
+    for k in ("lid_screws", "pcb_bosses", "mount_holes", "wall_holes"):
+        if k in p:
+            q[k] = [(-y, x) for x, y in p[k]]
+    q["landscape"] = True
+    return q
 
 SEG = 64  # finesse des arrondis
 
@@ -86,7 +120,11 @@ def build(p):
     body = diff(prism(outer, hb), [prism(inner, hb, p["floor"])])
     bosses = [cyl(p["lid_boss_d"], hb - p["floor"], x, y, p["floor"]) for x, y in p["lid_screws"]]
     bosses += [cyl(p["pcb_boss_d"], p["pcb_boss_h"], x, y, p["floor"]) for x, y in p["pcb_bosses"]]
-    for x, y in p["mount_holes"]:
+    for x, y in p["mount_holes"] if "mount_rim_w" not in p else []:
+        bosses.append(cyl(p["mount_boss_d"], p["mount_boss_h"], x, y, p["floor"] - 0.01))
+    for x, y in p.get("wall_holes", []):
+        bosses.append(cyl(p["mount_boss_d"], p["mount_boss_h"], x, y, p["floor"] - 0.01))
+    for x, y in p["mount_holes"] if "mount_rim_w" in p else []:
         sgn = 1 if y > 0 else -1
         y_in = sgn * (L / 2 - p["mount_rim_reach"])      # bord du muret côté intérieur
         y_out = sgn * (L / 2 - t / 2)                      # noyé dans la paroi
@@ -102,7 +140,9 @@ def build(p):
     holes = [cyl(p["lid_screw_hole_d"], hb + 2, x, y, -1) for x, y in p["lid_screws"]]
     holes += [cyl(p["counterbore_d"], p["counterbore_h"] + 1, x, y, -1) for x, y in p["lid_screws"]]
     holes += [cyl(p["pcb_hole_d"], p["pcb_boss_h"], x, y, p["floor"] + 1) for x, y in p["pcb_bosses"]]
-    holes += [cyl(p["mount_hole_d"], p["floor"] + p["mount_rim_h"] + 2, x, y, -1) for x, y in p["mount_holes"]]
+    mh = p.get("mount_rim_h", p.get("mount_boss_h", 0))
+    holes += [cyl(p["mount_hole_d"], p["floor"] + mh + 2, x, y, -1) for x, y in p["mount_holes"]]
+    holes += [cyl(p["wall_hole_d"], p["floor"] + mh + 2, x, y, -1) for x, y in p.get("wall_holes", [])]
     body = diff(body, holes)
 
     # --- Couvercle -----------------------------------------------------------
@@ -111,7 +151,7 @@ def build(p):
     cover = union([cover] + [cyl(p["lid_boss_d"], hc - p["top"], x, y, z0) for x, y in p["lid_screws"]])
     pw, pl = p["panel"]
     cover = diff(cover, [prism(rounded_rect(pw, pl, p["panel_r"]), p["panel_depth"] + 1, z0 + hc - p["panel_depth"])]
-                 + [cyl(3.6, 6.0, x, y, z0 - 0.5) for x, y in p["lid_screws"]])  # logement inserts M2.5
+                 + [cyl(p["lid_screw_hole_d"] + 0.8, 6.0, x, y, z0 - 0.5) for x, y in p["lid_screws"]])  # logement des inserts
     return body, cover
 
 
@@ -134,6 +174,42 @@ def bracket_wpmb_m4():
         slot = trimesh.creation.box(extents=[2.5, 7.0, 30.0])
         slot.apply_translation([x, 0, -6.0])
         cutters.append(slot)
+    return diff(m, cutters)
+
+
+# Patte WPMB-M4-2 (plan public du 2025/08/06) : croix de 92 x 92 mm, 12 mm
+# d'épaisseur, 2 vis M4 à 72 mm d'entraxe, gorge R30 (poteau Ø60) dans les deux
+# sens : le poteau peut être vertical ou horizontal.
+M4_2_SIZE, M4_2_ARM, M4_2_T = 92.0, 36.0, 12.0
+M4_2_GROOVE_R, M4_2_WEB = 30.0, 3.0          # fond de gorge à 3 mm du boîtier
+M4_2_SLOT_X = 13.5                           # fentes du collier, de part et d'autre de l'axe
+
+
+def bracket_wpmb_m4_2():
+    """Patte WPMB-M4-2 (modèle simplifié). Repère : face d'appui contre le boîtier
+    en Z=0, gorge vers -Z (Z de -12 à 0), vis à (0, ±36), centrée en X/Y."""
+    S, A, T = M4_2_SIZE, M4_2_ARM, M4_2_T
+    cross = box(-A / 2, -S / 2, A / 2, S / 2).union(box(-S / 2, -A / 2, S / 2, A / 2))
+    m = prism(cross, T, -T)
+    zc = -M4_2_WEB - M4_2_GROOVE_R
+    cutters = []
+    for axis in ([1, 0, 0], [0, 1, 0]):       # gorges selon X et selon Y
+        g = trimesh.creation.cylinder(radius=M4_2_GROOVE_R, height=S + 2, sections=SEG * 2)
+        g.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [axis[1], axis[0], 0]))
+        g.apply_translation([0, 0, zc])
+        cutters.append(g)
+    for y in (-36.0, 36.0):                   # trous des vis M4 + lamage de la tête
+        cutters += [cyl(4.3, T + 2, 0, y, -T - 1), cyl(8.2, T - 2.2, 0, y, -T - 1)]
+    for sy in (-1, 1):                        # fentes du collier, bras à vis (poteau selon Y)
+        for sx in (-1, 1):
+            slot = trimesh.creation.box(extents=[2.5, 20.0, 30.0])
+            slot.apply_translation([sx * M4_2_SLOT_X, sy * (A / 2 + 14.0), -6.0])
+            cutters.append(slot)
+    for sx in (-1, 1):                        # idem, bras sans vis (poteau selon X)
+        for sy in (-1, 1):
+            slot = trimesh.creation.box(extents=[20.0, 2.5, 30.0])
+            slot.apply_translation([sx * (A / 2 + 14.0), sy * M4_2_SLOT_X, -6.0])
+            cutters.append(slot)
     return diff(m, cutters)
 
 

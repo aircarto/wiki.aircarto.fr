@@ -18,9 +18,17 @@ Deux tailles de boîtier existent, selon les sondes embarquées :
 
 Source : plan public du fabricant, sur la fiche produit Takachi.
 
+### WP15-21-6G en bref
+
+- Dimensions extérieures : **150 × 210 × 55 mm** (fond 38 mm + couvercle 17 mm), angles R24 ; monté **en paysage** (long côté horizontal)
+- Couvercle fixé par 6 vis M3 × 8 posées par le dessous ; 6 plots M2,6 pour une carte ; 4 trous M4 de fixation murale
+- 2 inserts M4 au dos (entraxe 72 mm) pour la patte de poteau **WPMB-M4-2G** (croix 92 × 92 mm, gorge R30 pour poteau Ø60), sans percer le boîtier
+
+Source : plans publics WP15-21-6 et WPMB-M4-2 du fabricant.
+
 ## Modèle simplifié du boîtier
 
-`takachi_WP13-18-5G_simplifie_*` est un modèle **redessiné par AirCarto à partir des cotes publiques** du plan Takachi (forme extérieure, parois, plots, trous de vis). Il ne reprend pas le modèle 3D du fabricant. Il sert à la **visualisation** et à vérifier l'ajustement de nos pièces : ce n'est pas un fichier pour fabriquer le boîtier, qui s'achète chez Takachi.
+`takachi_<boîtier>_simplifie_*` est un modèle **redessiné par AirCarto à partir des cotes publiques** du plan Takachi (forme extérieure, parois, plots, trous de vis). Il ne reprend pas le modèle 3D du fabricant. Il sert à la **visualisation** et à vérifier l'ajustement de nos pièces : ce n'est pas un fichier pour fabriquer le boîtier, qui s'achète chez Takachi.
 
 - `…_corps_v1.stl` / `…_couvercle_v1.stl` : les deux pièces
 - `…_v1.glb` : assemblage, pour la vue 3D du wiki

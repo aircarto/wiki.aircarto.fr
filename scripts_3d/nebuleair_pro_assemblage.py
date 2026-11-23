@@ -1,27 +1,32 @@
-"""Assemblage 3D du NebuleAir Pro (petite version, boîtier Takachi WP13-18-5G)
-pour la vue 3D du wiki.
+"""Assemblage 3D du NebuleAir Pro pour la vue 3D du wiki, en deux versions :
+  - petite : boîtier Takachi WP13-18-5G, vertical, 2 pattes WPMB-M4 ;
+  - grande : boîtier Takachi WP15-21-6G, paysage (long côté horizontal),
+    1 patte WPMB-M4-2G en croix sur les 2 inserts M4 du fond.
 
 Boîtier = modèle simplifié de takachi_wp.py (cotes publiques), percé aux
 emplacements des pièces. Pièces AirCarto = STL du dossier publié.
 
 Usage :
-    ~/.venvs/cad3d/bin/python scripts_3d/nebuleair_pro_assemblage.py
+    ~/.venvs/cad3d/bin/python scripts_3d/nebuleair_pro_assemblage.py [petite|grande]
 
-Sortie : docs/assets/3d_files/nebuleair_pro/nebuleair_pro_WP13-18-5G_v1.glb
+Sortie : docs/assets/3d_files/nebuleair_pro/nebuleair_pro_<boîtier>_v1.glb
 
 Repère du boîtier (mm) : origine au centre du fond, X = largeur (130),
 Y = longueur (175, vertical une fois posé : +Y vers le haut), Z = profondeur
 (dos contre le poteau en Z=0, couvercle en face avant en Z=45).
+Grande version : même repère, boîtier en paysage (X = 210, Y = 150, Z = 55).
 """
 import json
 import struct
+import sys
 from pathlib import Path
 
 import numpy as np
 import trimesh
 
 import nextpm
-from takachi_wp import BOXES, bracket_wpmb_m4, build, cyl, diff
+import takachi_wp
+from takachi_wp import BOXES, bracket_wpmb_m4, bracket_wpmb_m4_2, build, cyl, diff, landscape
 
 ROOT = Path(__file__).resolve().parent.parent
 DIR = ROOT / "docs/assets/3d_files/nebuleair_pro"
@@ -63,8 +68,13 @@ def _nextpm_centered_vent_x():
     return float(-(R @ centre_rel_tube)[0])
 
 
-if NEXTPM_CENTERED_X:
-    VENTS = [(n, f, (_nextpm_centered_vent_x(), b) if n == NEXTPM_VENT else (a, b)) for n, f, (a, b) in VENTS]
+def _center_front_vent():
+    global VENTS
+    if NEXTPM_CENTERED_X:
+        VENTS = [(n, f, (_nextpm_centered_vent_x(), b) if n == NEXTPM_VENT else (a, b)) for n, f, (a, b) in VENTS]
+
+
+_center_front_vent()
 
 # Presse-étoupe du cordon d'alimentation : face du bas (Y=-87.5), à droite vu de
 # face (X>0), à mi-profondeur du fond. Modèle générique M12 x 1,5 (câble Ø3-6,5).
@@ -381,11 +391,11 @@ def pole_centre_z(bracket_profile, r):
     return lo
 
 
-def strap_mesh(zc, r, y):
+def strap_mesh(zc, r, y, slot_x=6.55, slot_z=-3.0):
     """Collier de serrage : bande qui fait le tour du poteau et passe dans les
-    fentes de la patte (entraxe 13.1), avec le boîtier de vis sans fin."""
+    fentes de la patte (à ±slot_x), avec le boîtier de vis sans fin."""
     from shapely.geometry import MultiPoint, Point
-    hull = Point(0, zc).buffer(r, quad_segs=64).union(MultiPoint([(-6.55, -3.0), (6.55, -3.0)])).convex_hull
+    hull = Point(0, zc).buffer(r, quad_segs=64).union(MultiPoint([(-slot_x, slot_z), (slot_x, slot_z)])).convex_hull
     band = hull.buffer(STRAP_T, quad_segs=16).difference(hull)
     m = trimesh.creation.extrude_polygon(band, STRAP_W)  # profil (x, z), extrudé selon Y
     m.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
@@ -435,9 +445,19 @@ def sensor_scene(p):
             scene.add_geometry(paint(m, COLORS[key], f"{key}_{name}"), node_name=f"{name}_{part}", geom_name=f"{name}_{part}")
             scene.add_geometry(edges(m), node_name=f"{name}_{part}_aretes", geom_name=f"{name}_{part}_aretes")
 
+    # --- Patte WPMB-M4-2G (grande version) : une croix vissée sur les 2 inserts M4 ---
+    if p["bracket"] == "WPMB-M4-2":
+        m = bracket_wpmb_m4_2()
+        (x0, y0), (x1, y1) = p["mount_holes"]
+        ang = np.arctan2(y1 - y0, x1 - x0) - np.pi / 2  # les vis de la patte sont selon Y
+        m.apply_transform(trimesh.transformations.rotation_matrix(ang, [0, 0, 1]))
+        m.apply_translation([(x0 + x1) / 2, (y0 + y1) / 2, 0.0])
+        scene.add_geometry(paint(m, COLORS["patte_poteau"]), node_name="patte_poteau", geom_name="patte_poteau")
+        scene.add_geometry(edges(m), node_name="patte_poteau_aretes", geom_name="patte_poteau_aretes")
+
     # --- Pattes de fixation sur poteau WPMB-M4 (dos du boîtier, trous M4) ---
     bracket = bracket_wpmb_m4()
-    for i, (x, y) in enumerate(p["mount_holes"]):
+    for i, (x, y) in enumerate(p["mount_holes"] if p["bracket"] == "WPMB-M4" else []):
         m = bracket.copy()
         m.apply_translation([x, y, 0.0])
         name = f"patte_poteau_{'bas' if y < 0 else 'haut'}"
@@ -477,16 +497,22 @@ def add_pole(scene, p, length=POLE_LEN, y_mid=0.0):
     profile = Polygon([(-14, 0), (14, 0), (14, -12), (10.2, -12), (5, -7.4),
                        (-5, -7.4), (-10.2, -12), (-14, -12)])  # = takachi_wp.bracket_wpmb_m4
     r = POLE_D / 2
-    zc = pole_centre_z(profile, r)
+    if p["bracket"] == "WPMB-M4-2":   # poteau vertical dans la gorge R30 de la croix
+        zc = -takachi_wp.M4_2_WEB - takachi_wp.M4_2_GROOVE_R
+        straps = [(y, takachi_wp.M4_2_SLOT_X, -6.0) for y in
+                  (-(takachi_wp.M4_2_ARM / 2 + 14.0), takachi_wp.M4_2_ARM / 2 + 14.0)]
+    else:
+        zc = pole_centre_z(profile, r)
+        straps = [(y, 6.55, -3.0) for _, y in p["mount_holes"]]
     pole = trimesh.creation.cylinder(radius=r, height=length, sections=96)
     pole.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
     pole.apply_translation([0, y_mid, zc])
     pole.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
         baseColorFactor=COLORS["poteau"], metallicFactor=0.5, roughnessFactor=0.45))
     scene.add_geometry(pole, node_name="poteau", geom_name="poteau")
-    for x, y in p["mount_holes"]:
+    for y, sx, sz in straps:
         name = f"collier_{'bas' if y < 0 else 'haut'}"
-        m = strap_mesh(zc, r, y)
+        m = strap_mesh(zc, r, y, sx, sz)
         m.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
             baseColorFactor=COLORS["collier"], metallicFactor=0.8, roughnessFactor=0.3))
         scene.add_geometry(m, node_name=name, geom_name=name)
@@ -494,8 +520,34 @@ def add_pole(scene, p, length=POLE_LEN, y_mid=0.0):
     return zc, r
 
 
-def main():
+# Réglages propres à chaque version (les autres valeurs du module sont communes).
+VARIANTS = {
+    "petite": dict(REF="WP13-18-5G", LANDSCAPE=False, VENTS=list(VENTS),
+                   GLAND_X=GLAND_X, GLAND_Z=GLAND_Z),
+    # Grande version, en paysage : AirVent sur les petits côtés (gauche/droite)
+    # et sur le couvercle ; presse-étoupe dessous, à droite. À AJUSTER selon le
+    # capteur réel (emplacement des sondes gaz non représentées pour l'instant).
+    "grande": dict(REF="WP15-21-6G", LANDSCAPE=True,
+                   VENTS=[("airvent_droite", "droite", (20.0, 20.0)),
+                          ("airvent_gauche", "gauche", (20.0, 20.0)),
+                          ("airvent_avant", "avant", (0.0, 22.0))],
+                   GLAND_X=70.0, GLAND_Z=20.0),
+}
+
+
+def configure(variant):
+    """Applique les réglages d'une version ; rend les cotes du boîtier (posé)."""
+    g = globals()
+    for k, v in VARIANTS[variant].items():
+        g[k] = list(v) if isinstance(v, list) else v
+    if variant != "petite":
+        _center_front_vent()
     p = BOXES[REF]
+    return landscape(p) if LANDSCAPE else p
+
+
+def main(variant="petite"):
+    p = configure(variant)
     scene, Tn = sensor_scene(p)
     flow = flow_paths(p, Tn)
 
@@ -563,4 +615,4 @@ def stamp_pages(glb):
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "petite")
