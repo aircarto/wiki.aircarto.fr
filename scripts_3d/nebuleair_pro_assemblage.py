@@ -59,13 +59,15 @@ NEXTPM_ROT_DEG = 180.0
 NEXTPM_INSERTION = 3.0  # mm de tube engagés dans l'AirVent
 NEXTPM_TUBE_XY = (51.8, 7.0)  # axe du tube dans le repère de nextpm.py
 NEXTPM_CENTERED_X = True  # NextPM centré en largeur : l'AirVent avant suit son tube
+NEXTPM_SHIFT_X = 0.0      # décalage du NextPM par rapport au centre (mm, + = à droite vu de face)
 
 
 def _nextpm_centered_vent_x():
-    """X de l'AirVent avant pour que le corps du NextPM soit centré (X=0)."""
+    """X de l'AirVent avant pour que le corps du NextPM soit centré (X=0),
+    décalé de NEXTPM_SHIFT_X."""
     centre_rel_tube = np.array([nextpm.L / 2 - NEXTPM_TUBE_XY[0], nextpm.W / 2 - NEXTPM_TUBE_XY[1], 0.0])
     R = trimesh.transformations.rotation_matrix(np.radians(NEXTPM_ROT_DEG), [0, 0, 1])[:3, :3]
-    return float(-(R @ centre_rel_tube)[0])
+    return float(-(R @ centre_rel_tube)[0]) + NEXTPM_SHIFT_X
 
 
 def _center_front_vent():
@@ -523,15 +525,16 @@ def add_pole(scene, p, length=POLE_LEN, y_mid=0.0):
 # Réglages propres à chaque version (les autres valeurs du module sont communes).
 VARIANTS = {
     "petite": dict(REF="WP13-18-5G", LANDSCAPE=False, VENTS=list(VENTS),
-                   GLAND_X=GLAND_X, GLAND_Z=GLAND_Z),
+                   GLAND_X=GLAND_X, GLAND_Z=GLAND_Z, NEXTPM_SHIFT_X=0.0),
     # Grande version, en paysage : AirVent sur les petits côtés (gauche/droite)
     # et sur le couvercle ; presse-étoupe dessous, à droite. À AJUSTER selon le
-    # capteur réel (emplacement des sondes gaz non représentées pour l'instant).
+    # capteur réel. NextPM à gauche (vu de face) : la droite du boîtier est
+    # laissée aux 2 sondes gaz (non représentées pour l'instant).
     "grande": dict(REF="WP15-21-6G", LANDSCAPE=True,
                    VENTS=[("airvent_droite", "droite", (20.0, 20.0)),
                           ("airvent_gauche", "gauche", (20.0, 20.0)),
                           ("airvent_avant", "avant", (0.0, 22.0))],
-                   GLAND_X=70.0, GLAND_Z=20.0),
+                   GLAND_X=70.0, GLAND_Z=20.0, NEXTPM_SHIFT_X=-54.0),
 }
 
 
