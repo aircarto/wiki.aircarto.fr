@@ -42,7 +42,7 @@ Hole to drill in the enclosure for one AirVent: **Ø16 mm**.
 **Landscape** (large) version: Takachi **WP15-21-6G** enclosure (210 × 150 × 55 mm), mounted with its long side horizontal. It has room for **2 gas sensors** in addition to the NextPM and the BME280 probe (2 Alphasense or 2 Envea Cairsens); they are not shown yet. The NextPM is mounted under the lid **on the left**, leaving the right part of the enclosure for the gas sensors; the front AirVent is therefore on the left of the lid, facing its air inlet tube. The other two AirVents are on the short sides. The enclosure is mounted on the Ø60 mm pole with a single cross-shaped Takachi **WPMB-M4-2G** bracket, screwed into the two M4 inserts at the back and held by two hose clamps.
 
 <div class="viewer-3d">
-<model-viewer data-open-m="0.13" src="../../assets/3d_files/nebuleair_pro/nebuleair_pro_WP15-21-6G_v1.glb?v=c4dae779"
+<model-viewer data-open-m="0.13" src="../../assets/3d_files/nebuleair_pro/nebuleair_pro_WP15-21-6G_v1.glb?v=ac746286"
   alt="NebuleAir Pro, large landscape version, in 3D"
   camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000"
   camera-orbit="40deg 70deg 0.85m" animation-crossfade-duration="0" shadow-intensity="1" exposure="1.0"

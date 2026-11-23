@@ -533,7 +533,7 @@ VARIANTS = {
     "grande": dict(REF="WP15-21-6G", LANDSCAPE=True,
                    VENTS=[("airvent_droite", "droite", (20.0, 20.0)),
                           ("airvent_gauche", "gauche", (20.0, 20.0)),
-                          ("airvent_avant", "avant", (0.0, 22.0))],
+                          ("airvent_avant", "avant", (0.0, 32.0))],
                    GLAND_X=70.0, GLAND_Z=20.0, NEXTPM_SHIFT_X=-39.0),
 }
 
