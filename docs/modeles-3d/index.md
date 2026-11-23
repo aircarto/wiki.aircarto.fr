@@ -42,7 +42,7 @@ Perçage du boîtier pour un AirVent : **Ø16 mm**.
 Version **paysage** (grande) : boîtier Takachi **WP15-21-6G** (210 × 150 × 55 mm), monté le long côté à l'horizontale. Il a la place pour **2 sondes gaz** en plus du NextPM et de la sonde BME280 (2 Alphasense ou 2 Envea Cairsens) : elles ne sont pas encore représentées. Le NextPM est fixé sous le couvercle, **à gauche**, pour laisser la partie droite du boîtier aux sondes gaz ; l'AirVent avant est donc sur la gauche du couvercle, en face de son tube d'entrée d'air. Les deux autres AirVent sont sur les petits côtés. Le boîtier est fixé sur le poteau de Ø60 mm par une seule patte Takachi **WPMB-M4-2G**, en croix, vissée sur les deux inserts M4 du fond et tenue par deux colliers de serrage.
 
 <div class="viewer-3d">
-<model-viewer data-open-m="0.13" src="../assets/3d_files/nebuleair_pro/nebuleair_pro_WP15-21-6G_v1.glb?v=aaf976f7"
+<model-viewer data-open-m="0.13" src="../assets/3d_files/nebuleair_pro/nebuleair_pro_WP15-21-6G_v1.glb?v=152e683e"
   alt="NebuleAir Pro, grande version en paysage, en 3D"
   camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000"
   camera-orbit="40deg 70deg 0.85m" animation-crossfade-duration="0" shadow-intensity="1" exposure="1.0"
