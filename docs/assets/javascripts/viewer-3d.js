@@ -163,14 +163,19 @@ document.addEventListener("DOMContentLoaded", function () {
         s.m.pbrMetallicRoughness.setBaseColorFactor(c);
       });
     }
+    var flowGlow = null; // lueur d'origine de chaque matériau de particules
     function flowDots(on) {
       // filet de sécurité : particules invisibles hors du mode flux
-      var m = mv.model && mv.model.materials.find(function (x) { return x.name === "flux"; });
-      if (!m) return;
-      m.setAlphaMode(on ? "OPAQUE" : "BLEND");
-      var c = m.pbrMetallicRoughness.baseColorFactor.slice(); c[3] = on ? 1 : 0;
-      m.pbrMetallicRoughness.setBaseColorFactor(c);
-      m.setEmissiveFactor(on ? [0, 0.35, 1] : [0, 0, 0]);
+      // (« flux » = air aspiré, « flux_sortie » = air passé dans le NextPM)
+      if (!mv.model) return;
+      var mats = mv.model.materials.filter(function (x) { return /^flux/.test(x.name); });
+      if (!flowGlow) flowGlow = mats.map(function (m) { return m.emissiveFactor.slice(); });
+      mats.forEach(function (m, i) {
+        m.setAlphaMode(on ? "OPAQUE" : "BLEND");
+        var c = m.pbrMetallicRoughness.baseColorFactor.slice(); c[3] = on ? 1 : 0;
+        m.pbrMetallicRoughness.setBaseColorFactor(c);
+        m.setEmissiveFactor(on ? flowGlow[i] : [0, 0, 0]);
+      });
     }
     function setFlow(on) {
       stopIntro();

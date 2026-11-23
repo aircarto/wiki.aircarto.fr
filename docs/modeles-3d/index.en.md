@@ -12,7 +12,7 @@ View our sensors in 3D, right in your browser: **rotate** the model with your mo
 **Vertical** (small) version: Takachi WP13-18-5G enclosure, NextPM particulate sensor and external BME280 probe. Three AirVent vents: one on each side and one on the front. The NextPM is mounted under the lid, its air inlet tube fitted into the front AirVent: open the sensor to see it. The power cord enters through a cable gland at the bottom right. It is shown mounted on a Ø60 mm pole with two Takachi WPMB-M4 brackets and two hose clamps.
 
 <div class="viewer-3d">
-<model-viewer data-open-m="0.13" src="../../assets/3d_files/nebuleair_pro/nebuleair_pro_WP13-18-5G_v1.glb?v=2b2bece0"
+<model-viewer data-open-m="0.13" src="../../assets/3d_files/nebuleair_pro/nebuleair_pro_WP13-18-5G_v1.glb?v=24c04121"
   alt="NebuleAir Pro, vertical version, in 3D"
   camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000"
   camera-orbit="40deg 70deg 0.72m" animation-crossfade-duration="0" shadow-intensity="1" exposure="1.0"
@@ -23,7 +23,7 @@ View our sensors in 3D, right in your browser: **rotate** the model with your mo
 <div class="viewer-3d-dims" hidden><label><input type="checkbox" checked> Show dimensions</label> <span class="viewer-3d-dims-info"></span></div>
 </div>
 
-The **"Show the airflow"** box shows the path of the air: it enters from below the front AirVent, is drawn in by the NextPM fan, then leaves the enclosure through the side AirVents. It illustrates the path; it is not a flow calculation.
+The **"Show the airflow"** box shows the path of the air: it enters from below the front AirVent, is drawn in by the NextPM fan, then leaves the enclosure through the side AirVents. The particles are **blue** before passing through the NextPM and **orange** after. It illustrates the path; it is not a flow calculation.
 
 !!! note "Enclosure and NextPM"
     The enclosure (Takachi **WP13-18-5G**, IP68) and the NextPM sensor (Tera Sensor) are off-the-shelf parts. The ones shown here are **simplified models redrawn by AirCarto** from the manufacturers' public dimensions, for display only.
@@ -42,7 +42,7 @@ Hole to drill in the enclosure for one AirVent: **Ø16 mm**.
 **Landscape** (large) version: Takachi **WP15-21-6G** enclosure (210 × 150 × 55 mm), mounted with its long side horizontal. It has room for **2 gas sensors** in addition to the NextPM and the BME280 probe (2 Alphasense or 2 Envea Cairsens); they are not shown yet. The NextPM is mounted under the lid **on the left**, leaving the right part of the enclosure for the gas sensors; the front AirVent is therefore on the left of the lid, facing its air inlet tube. The other two AirVents are on the short sides. The enclosure is mounted on the Ø60 mm pole with a single cross-shaped Takachi **WPMB-M4-2G** bracket, screwed into the two M4 inserts at the back and held by two hose clamps.
 
 <div class="viewer-3d">
-<model-viewer data-open-m="0.13" src="../../assets/3d_files/nebuleair_pro/nebuleair_pro_WP15-21-6G_v1.glb?v=ac746286"
+<model-viewer data-open-m="0.13" src="../../assets/3d_files/nebuleair_pro/nebuleair_pro_WP15-21-6G_v1.glb?v=776ffd8b"
   alt="NebuleAir Pro, large landscape version, in 3D"
   camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000"
   camera-orbit="40deg 70deg 0.85m" animation-crossfade-duration="0" shadow-intensity="1" exposure="1.0"

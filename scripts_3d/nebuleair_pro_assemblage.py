@@ -254,7 +254,11 @@ def add_opening_animation(glb_path):
 FLOW_PERIOD_S = 5.0     # durée d'un tour de l'animation « flux »
 FLOW_PARTICLES = 45     # particules par trajet
 FLOW_PARTICLE_D = 3.4   # mm
-FLOW_COLOR = [0, 110, 255, 255]
+# Deux couleurs : air extérieur (avant le NextPM) et air sorti du NextPM.
+FLOW_COLOR = [0, 110, 255, 255]          # bleu : air aspiré
+FLOW_EMISSIVE = [0.0, 0.35, 1.0]
+FLOW_OUT_COLOR = [255, 120, 0, 255]      # orange : air passé dans le NextPM
+FLOW_OUT_EMISSIVE = [1.0, 0.35, 0.0]
 
 
 def _chaikin(pts, n=3):
@@ -269,7 +273,8 @@ def _chaikin(pts, n=3):
 
 
 def flow_paths(p, Tn):
-    """Trajets de l'air (mm, repère du boîtier) : un vers chaque AirVent latérale."""
+    """Trajets de l'air (mm, repère du boîtier) : un vers chaque AirVent latérale.
+    Rend [(trajet, point de sortie du NextPM), ...]."""
     ax, ay = VENT_AXIS
 
     def vent_pts(name, local):
@@ -300,7 +305,7 @@ def flow_paths(p, Tn):
         else:                     # on passe sous le NextPM pour rejoindre l'autre côté
             via = [o + [-sx * 6.0, -4.0, -12.0], np.array([0.0, o[1] - 6.0, 9.0]),
                    np.array([sx * 40.0, ex[0][1] - 8.0, 11.0])]
-        paths.append(_chaikin(entry + inside + via + ex))
+        paths.append((_chaikin(entry + inside + via + ex), np.asarray(o, float)))
     return paths
 
 
@@ -328,8 +333,9 @@ def add_flow_animation(glb_path, paths):
         return len(gltf["accessors"]) - 1
 
     proto = next(i for i, n in enumerate(gltf["nodes"]) if n.get("name") == "flux_particule")
-    mesh = gltf["nodes"][proto]["mesh"]
-    roots = [i for i in gltf["scenes"][0]["nodes"] if i != proto]
+    proto_out = next(i for i, n in enumerate(gltf["nodes"]) if n.get("name") == "flux_particule_sortie")
+    mesh, mesh_out = gltf["nodes"][proto]["mesh"], gltf["nodes"][proto_out]["mesh"]
+    roots = [i for i in gltf["scenes"][0]["nodes"] if i not in (proto, proto_out)]
 
     T, M = FLOW_PERIOD_S, 90
     rng = np.random.default_rng(7)
@@ -339,9 +345,11 @@ def add_flow_animation(glb_path, paths):
     sc = float(np.linalg.norm(gltf["nodes"][proto].get("matrix", [1] + [0] * 15)[0:3]))
     scale_v = push([[sc] * 3, [sc] * 3], "VEC3", 2)
     samplers, channels, count = [], [], 0
-    for path in paths:
+    for path, outlet in paths:
         seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
         s = np.concatenate([[0], np.cumsum(seg)]) / seg.sum()
+        # abscisse (0..1) de la sortie du NextPM : la particule y change de couleur
+        s_out = float(s[np.argmin(np.linalg.norm(path - outlet, axis=1))])
 
         def at(u, jitter):
             return np.array([np.interp(u, s, path[:, i]) for i in range(3)]) + jitter
@@ -356,14 +364,27 @@ def add_flow_animation(glb_path, paths):
             pos = [at(((t / T + phase) % 1.0) if t < tw else (t / T + phase - 1.0), jitter) for t in ts]
             ti = push(ts, "SCALAR", len(ts), [min(ts)], [max(ts)])
             pi = push(pos, "VEC3", len(ts))
-            gltf["nodes"].append({"name": f"flux_p{count:03d}", "mesh": mesh,
-                                  "translation": [float(v) for v in pos[0]], "scale": [0, 0, 0]})
-            node = len(gltf["nodes"]) - 1
-            roots.append(node)
-            samplers.append({"input": ti, "output": pi, "interpolation": "LINEAR"})
-            channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": "translation"}})
-            samplers.append({"input": scale_t, "output": scale_v, "interpolation": "STEP"})
-            channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": "scale"}})
+            # Deux nœuds par particule (bleu / orange) sur le même trajet ; l'échelle
+            # (STEP) montre l'un ou l'autre selon que la particule a passé la sortie
+            # du NextPM ou non. Changements : passage en s_out et rebouclage en tw.
+            tc = ((s_out - phase) % 1.0) * T
+            keys = sorted({0.0, round(tc, 5), round(tw, 5)} - {round(T, 5)})
+            u_after = [((k + 1e-4) / T + phase) % 1.0 for k in keys]
+            k_acc = push(keys, "SCALAR", len(keys), [min(keys)], [max(keys)])
+            translation_sampler = None
+            for suffix, m, before in (("", mesh, True), ("_sortie", mesh_out, False)):
+                vis = [[sc] * 3 if ((u < s_out) == before) else [0.0] * 3 for u in u_after]
+                v_acc = push(vis, "VEC3", len(keys))
+                gltf["nodes"].append({"name": f"flux_p{count:03d}{suffix}", "mesh": m,
+                                      "translation": [float(v) for v in pos[0]], "scale": [0, 0, 0]})
+                node = len(gltf["nodes"]) - 1
+                roots.append(node)
+                if translation_sampler is None:
+                    samplers.append({"input": ti, "output": pi, "interpolation": "LINEAR"})
+                    translation_sampler = len(samplers) - 1
+                channels.append({"sampler": translation_sampler, "target": {"node": node, "path": "translation"}})
+                samplers.append({"input": k_acc, "output": v_acc, "interpolation": "STEP"})
+                channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": "scale"}})
             count += 1
     gltf["scenes"][0]["nodes"] = roots
     gltf["animations"].append({"name": "flux", "samplers": samplers, "channels": channels})
@@ -573,9 +594,14 @@ def main(variant="petite"):
     # Particule modèle du flux d'air (dupliquée par add_flow_animation)
     dot = trimesh.creation.icosphere(subdivisions=2, radius=FLOW_PARTICLE_D / 2)
     dot.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
-        name="flux", baseColorFactor=FLOW_COLOR, emissiveFactor=[0.0, 0.35, 1.0],
+        name="flux", baseColorFactor=FLOW_COLOR, emissiveFactor=FLOW_EMISSIVE,
         metallicFactor=0.0, roughnessFactor=0.4))
     scene.add_geometry(dot, node_name="flux_particule", geom_name="flux_particule")
+    dot_out = dot.copy()
+    dot_out.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
+        name="flux_sortie", baseColorFactor=FLOW_OUT_COLOR, emissiveFactor=FLOW_OUT_EMISSIVE,
+        metallicFactor=0.0, roughnessFactor=0.4))
+    scene.add_geometry(dot_out, node_name="flux_particule_sortie", geom_name="flux_particule_sortie")
 
     # glTF : Y vers le haut (déjà le cas : +Y = haut du capteur posé), en mètres.
     scene.apply_translation(-centre)
@@ -596,7 +622,7 @@ def main(variant="petite"):
     out.with_suffix(".dims.json").write_text(json.dumps(dims, indent=1))
     scene.export(out)
     n = add_opening_animation(out)
-    k = add_flow_animation(out, [(np.asarray(path) - centre) * 0.001 for path in flow])
+    k = add_flow_animation(out, [((np.asarray(path) - centre) * 0.001, (o - centre) * 0.001) for path, o in flow])
     print(f"   flux d'air : {k} particules")
     print("->", out, f"{out.stat().st_size / 1024:.0f} Ko ; animation « ouverture » sur {n} nœuds")
     stamp_pages(out)
