@@ -307,7 +307,42 @@ def flow_paths(p, Tn):
     return paths
 
 
-def add_flow_animation(glb_path, paths):
+FAN_TURNS = 10  # tours du ventilateur du NextPM par cycle de l'animation « flux » (2 tr/s)
+
+
+def _spin_fan(gltf, push, fan_centre_m, T):
+    """Fait tourner le ventilateur du NextPM (nœud « nextpm_int_ventilateur »)
+    autour de son axe pendant l'animation « flux ». Le nœud est découpé en
+    trois : repère d'origine (matrice fixe) -> rotor (rotation animée, centré sur
+    l'axe) -> pales (décalées de l'axe). Rend (sampler, channel) à ajouter."""
+    nodes = gltf["nodes"]
+    fan = next(i for i, n in enumerate(nodes) if n.get("name") == "nextpm_int_ventilateur")
+    M = np.array(nodes[fan].pop("matrix", np.eye(4).ravel().tolist())).reshape(4, 4).T
+    Mi = np.linalg.inv(M)
+    c = (Mi @ np.array([*fan_centre_m, 1.0]))[:3]           # axe, repère du maillage
+    axis = Mi[:3, :3] @ np.array([0.0, 0.0, 1.0])            # Z du boîtier = axe du ventilateur
+    axis /= np.linalg.norm(axis)
+    nodes[fan]["translation"] = (-c).tolist()
+    nodes.append({"name": "nextpm_int_ventilateur_rotor", "translation": c.tolist(),
+                  "rotation": [0, 0, 0, 1], "children": [fan]})
+    rotor = len(nodes) - 1
+    nodes.append({"name": "nextpm_int_ventilateur_axe", "matrix": M.T.ravel().tolist(), "children": [rotor]})
+    holder = len(nodes) - 1
+    for n in nodes[:-2]:                                      # on remplace le ventilateur chez son parent
+        if fan in n.get("children", []):
+            n["children"] = [holder if k == fan else k for k in n["children"]]
+    roots = gltf["scenes"][0]["nodes"]
+    gltf["scenes"][0]["nodes"] = [holder if k == fan else k for k in roots]
+    steps = FAN_TURNS * 12                                    # une clé tous les 30°
+    ts = np.linspace(0.0, T, steps + 1)
+    half = -np.linspace(0.0, FAN_TURNS * 2 * np.pi, steps + 1) / 2
+    q = np.c_[np.outer(np.sin(half), axis), np.cos(half)]
+    ti = push(ts.tolist(), "SCALAR", len(ts), [0.0], [T])
+    qi = push(q.tolist(), "VEC4", len(ts))
+    return {"input": ti, "output": qi, "interpolation": "LINEAR"}, {"node": rotor, "path": "rotation"}
+
+
+def add_flow_animation(glb_path, paths, fan_centre_m=None):
     """Ajoute au GLB des particules (sphères) qui parcourent les trajets en
     boucle : animation « flux ». Hors animation, elles sont à l'échelle 0
     (invisibles), y compris pendant l'animation « ouverture »."""
@@ -385,6 +420,10 @@ def add_flow_animation(glb_path, paths):
                 channels.append({"sampler": len(samplers) - 1, "target": {"node": node, "path": "scale"}})
             count += 1
     gltf["scenes"][0]["nodes"] = roots
+    if fan_centre_m is not None:
+        sm, target = _spin_fan(gltf, push, fan_centre_m, T)
+        samplers.append(sm)
+        channels.append({"sampler": len(samplers) - 1, "target": target})
     gltf["animations"].append({"name": "flux", "samplers": samplers, "channels": channels})
     while len(binary) % 4:
         binary.append(0)
@@ -642,7 +681,9 @@ def main(variant="petite"):
     out.with_suffix(".dims.json").write_text(json.dumps(dims, indent=1))
     scene.export(out)
     n = add_opening_animation(out)
-    k = add_flow_animation(out, [((np.asarray(path) - centre) * 0.001, (o - centre) * 0.001) for path, o in flow])
+    fan_c = (Tn @ np.array([*nextpm.FAN_C, nextpm.CH_Z, 1.0]))[:3]
+    k = add_flow_animation(out, [((np.asarray(path) - centre) * 0.001, (o - centre) * 0.001) for path, o in flow],
+                           fan_centre_m=(fan_c - centre) * 0.001)
     print(f"   flux d'air : {k} particules")
     print("->", out, f"{out.stat().st_size / 1024:.0f} Ko ; animation « ouverture » sur {n} nœuds")
     stamp_pages(out)
