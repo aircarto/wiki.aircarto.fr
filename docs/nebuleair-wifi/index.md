@@ -85,13 +85,13 @@ Pour y remédier, **ouvrez le capteur** et procédez au nettoyage :
 
 ### Remplacement de la sonde NextPM
 
-Si les mesures PM restent anormales après un nettoyage, ou si la sonde ne remonte plus de mesures, la sonde NextPM peut être remplacée. L'opération ne demande aucun outil : **la sonde n'est pas vissée**. Elle est maintenue en position par des **détrompeurs** dans le boîtier et par la **plaque de plexiglas** qui la bloque une fois le capteur refermé.
+Si les mesures PM restent anormales après un nettoyage, ou si la sonde ne remonte plus de mesures, la sonde NextPM peut être remplacée. Seul outil nécessaire : une **clé ou un tournevis hexagonal (Allen) de 2 mm**, pour les vis M3 qui fixent les plaques de plexiglas sur le boîtier. **La sonde elle-même n'est pas vissée** : elle est maintenue en position par des **détrompeurs** dans le boîtier et par la **plaque de plexiglas** qui la bloque une fois le capteur refermé.
 
 1. **Débranchez l'alimentation** du capteur.
-2. **Ouvrez le capteur**, comme pour le nettoyage.
+2. **Ouvrez le capteur** en dévissant les vis M3 des plaques de plexiglas (clé hexagonale de 2 mm), comme pour le nettoyage.
 3. **Retirez l'ancienne sonde** : soulevez-la hors de son logement, puis débranchez son câble.
 4. **Branchez la nouvelle sonde** sur le même câble, puis placez-la dans son logement. Les détrompeurs ne permettent qu'une seule position : si la sonde ne rentre pas à plat, retournez-la plutôt que de forcer.
-5. **Refermez le capteur** en remettant la plaque de plexiglas, qui maintient la sonde en place.
+5. **Refermez le capteur** en remettant la plaque de plexiglas, qui maintient la sonde en place, puis revissez les vis M3 sans forcer (le boîtier est en plastique).
 6. **Rebranchez l'alimentation** : la nouvelle sonde est reconnue automatiquement, aucun réglage n'est nécessaire. Vérifiez sur [Mon NebuleAir](https://nebuleair.fr/monNebuleAir.html) que les mesures PM remontent à nouveau.
 
 !!! info "L'historique des mesures est conservé"
